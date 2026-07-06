@@ -21,7 +21,7 @@ function PortfolioSelector({ portfolios, activePortfolio, onSelect, onAddClick }
         onClick={onAddClick}
         className="bg-green-600 hover:bg-green-500 rounded px-4 py-2 text-sm font-bold"
       >
-        + Ajouter un portfolio
+        + Ajouter un porteuille
       </button>
     </div>
   );

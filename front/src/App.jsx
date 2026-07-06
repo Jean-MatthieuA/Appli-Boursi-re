@@ -222,7 +222,7 @@ function handleDelete(id) {
         </>
 
       ) : (
-        <p className="text-gray-500 mt-8">Crée ton premier portfolio pour commencer.</p>
+        <p className="text-gray-500 mt-8">Crée ton premier portefeuille pour commencer.</p>
       )}
     </div>
   );
