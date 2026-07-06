@@ -8,9 +8,11 @@ import AddPortfolioModal from "./components/AddPortfolioModal";
 
 function App() {
 
-    const [token, setToken] = useState(localStorage.getItem("token"));
+  const [token, setToken] = useState(localStorage.getItem("token"));
   const [page, setPage] = useState("login");
-
+  const [portfolios, setPortfolios] = useState([]);
+  const [activePortfolio, setActivePortfolio] = useState(null);
+  const [showModal, setShowModal] = useState(false);
   const [stocks, setStocks] = useState([]);
   const [form, setForm] = useState({
     symbol: "",
@@ -19,23 +21,24 @@ function App() {
     quantity: "",
   });
 
-  useEffect(() => {
-    fetchStocks();
-  }, []);
+
+
+
+
 
   function fetchStocks() {
-    fetch("http://localhost:8000/api/stocks")
+    fetch(`http://localhost:8000/api/stocks?portfolio_id=${activePortfolio.id}`,{headers: { Authorization: `Bearer ${token}` },})
       .then(res => res.json())
       .then(data => setStocks(data));
   }
   function refreshPrices() {
-  fetch("http://localhost:8000/api/refresh-prices", { method: "POST" })
+  fetch("http://localhost:8000/api/refresh-prices", { method: "POST",headers: { Authorization: `Bearer ${token}` }, })
     .then(res => res.json())
     .then(() => fetchStocks());
 }
   function fetchQuote(symbol) {
   if (!symbol) return;
-  fetch(`http://localhost:8000/api/quote/${symbol}`)
+  fetch(`http://localhost:8000/api/quote/${symbol}`,{headers: { Authorization: `Bearer ${token}`} })
     .then(res => res.json())
     .then(data => {
       const quote = data["Global Quote"];
@@ -58,17 +61,41 @@ function handleLogin(t) {
     }).then(() => {
       localStorage.removeItem("token");
       setToken(null);
+      setPortfolios([]);
+      setActivePortfolio(null);
+      setStocks([]);
     });
   }
 
   if (!token && page === "login") return <Login onLogin={handleLogin} goToRegister={() => setPage("register")} />;
   if (!token && page === "register") return <Register onLogin={handleLogin} goToLogin={() => setPage("login")} />;
 
+    useEffect(() => {
+    if (!token) return;
+    fetch("http://localhost:8000/api/portfolios", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => res.json())
+      .then(data => {
+        setPortfolios(data);
+        if (data.length > 0) setActivePortfolio(data[0]);
+      });
+  }, [token]);
 
+    useEffect(() => {
+    if (!activePortfolio) return;
+    fetchStocks();
+  }, [activePortfolio]);
+
+
+  function handlePortfolioCreated(newPortfolio) {
+    setPortfolios(prev => [...prev, newPortfolio]);
+    setActivePortfolio(newPortfolio);
+  }
 
 function handleDelete(id) {
   if (!confirm("Êtes-vous sûr de vouloir supprimer ce stock ?")) return;
-  fetch(`http://localhost:8000/api/stocks/${id}`, { method: "DELETE" })
+  fetch(`http://localhost:8000/api/stocks/${id}`, { method: "DELETE" ,headers: { Authorization: `Bearer ${token}` }})
     .then(() => fetchStocks());
 }
 
@@ -85,10 +112,10 @@ function handleDelete(id) {
   }
 
 
-    fetch("http://localhost:8000/api/stocks", {
+    fetch(`http://localhost:8000/api/stocks`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      headers: { "Content-Type": "application/json" , Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ...form, portfolio_id: activePortfolio.id }),
     })
       .then(res => res.json())
       .then(() => {
@@ -99,14 +126,33 @@ function handleDelete(id) {
 
   return (
     <div className="min-h-screen bg-gray-950 text-white p-8">
-      <h1 className="text-3xl font-bold mb-8">Mon Portefeuille</h1>
-<div className="flex justify-between items-center mb-8">
-  <h1 className="text-3xl font-bold">Mon Portefeuille</h1>
-  <button onClick={handleLogout} className="bg-gray-700 hover:bg-gray-600 rounded px-4 py-2 text-sm">
-    Déconnexion
-  </button>
-</div>
-      <form onSubmit={handleSubmit} className="flex gap-4 mb-8">
+      <div className="flex justify-between items-center mb-8">
+
+        <h1 className="text-3xl font-bold">
+          {activePortfolio ? activePortfolio.name : "Mon Portefeuille"}
+        </h1>
+        <button onClick={handleLogout} className="bg-gray-700 hover:bg-gray-600 rounded px-4 py-2 text-sm">
+          Déconnexion
+        </button>
+    </div>
+      <PortfolioSelector
+        portfolios={portfolios}
+        activePortfolio={activePortfolio}
+        onSelect={setActivePortfolio}
+        onAddClick={() => setShowModal(true)}
+      />
+
+      {showModal && (
+        <AddPortfolioModal
+          token={token}
+          onClose={() => setShowModal(false)}
+          onCreated={handlePortfolioCreated}
+        />
+      )}
+      {activePortfolio ? (
+        <>
+        
+        <form onSubmit={handleSubmit} className="flex gap-4 mb-8">
        <input
   name="symbol"
   value={form.symbol}
@@ -115,15 +161,13 @@ function handleDelete(id) {
   placeholder="Symbole"
   className="bg-gray-800 rounded px-3 py-2 w-28"
 />
+
         <input name="name" value={form.name} onChange={handleChange} placeholder="Nom" className="bg-gray-800 rounded px-3 py-2 flex-1" />
         <input name="buy_price" value={form.buy_price} onChange={handleChange} placeholder="Prix" type="number" className="bg-gray-800 rounded px-3 py-2 w-28" />
         <input name="quantity" value={form.quantity} onChange={handleChange} placeholder="Quantité" type="number" className="bg-gray-800 rounded px-3 py-2 w-28" />
         <button type="submit" className="bg-green-500 hover:bg-green-400 rounded px-4 py-2 font-bold">Ajouter</button>
       </form>
-<button onClick={refreshPrices} className="bg-blue-500 hover:bg-blue-400 rounded px-4 py-2 font-bold">
-  Rafraîchir les prix
-</button>
-      <table className="w-full border-collapse">
+ <table className="w-full border-collapse">
         <thead>
           <tr className="text-left text-gray-400 border-b border-gray-800">
             <th className="pb-3">Symbole</th>
@@ -173,6 +217,13 @@ function handleDelete(id) {
 
       </div>
 
+
+
+        </>
+
+      ) : (
+        <p className="text-gray-500 mt-8">Crée ton premier portfolio pour commencer.</p>
+      )}
     </div>
   );
 }
