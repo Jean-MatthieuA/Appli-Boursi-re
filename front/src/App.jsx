@@ -39,7 +39,7 @@ function App() {
     fetchStocks();
   }, [activePortfolio]);
 
-  
+
   function fetchStocks() {
     fetch(`http://localhost:8000/api/stocks?portfolio_id=${activePortfolio.id}`,{headers: { Authorization: `Bearer ${token}` },})
       .then(res => res.json())
@@ -166,6 +166,10 @@ function handleDelete(id) {
         <input name="quantity" value={form.quantity} onChange={handleChange} placeholder="Quantité" type="number" className="bg-gray-800 rounded px-3 py-2 w-28" />
         <button type="submit" className="bg-green-500 hover:bg-green-400 rounded px-4 py-2 font-bold">Ajouter</button>
       </form>
+
+      <button onClick={refreshPrices} className="bg-blue-500 hover:bg-blue-400 rounded px-4 py-2 font-bold mb-8">
+  Rafraîchir les prix
+</button>
  <table className="w-full border-collapse">
         <thead>
           <tr className="text-left text-gray-400 border-b border-gray-800">
