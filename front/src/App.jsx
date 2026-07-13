@@ -22,10 +22,24 @@ function App() {
   });
 
 
+      useEffect(() => {
+    if (!token) return;
+    fetch("http://localhost:8000/api/portfolios", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => res.json())
+      .then(data => {
+        setPortfolios(data);
+        if (data.length > 0) setActivePortfolio(data[0]);
+      });
+  }, [token]);
 
+    useEffect(() => {
+    if (!activePortfolio) return;
+    fetchStocks();
+  }, [activePortfolio]);
 
-
-
+  
   function fetchStocks() {
     fetch(`http://localhost:8000/api/stocks?portfolio_id=${activePortfolio.id}`,{headers: { Authorization: `Bearer ${token}` },})
       .then(res => res.json())
@@ -67,25 +81,6 @@ function handleLogin(t) {
     });
   }
 
-  if (!token && page === "login") return <Login onLogin={handleLogin} goToRegister={() => setPage("register")} />;
-  if (!token && page === "register") return <Register onLogin={handleLogin} goToLogin={() => setPage("login")} />;
-
-    useEffect(() => {
-    if (!token) return;
-    fetch("http://localhost:8000/api/portfolios", {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(res => res.json())
-      .then(data => {
-        setPortfolios(data);
-        if (data.length > 0) setActivePortfolio(data[0]);
-      });
-  }, [token]);
-
-    useEffect(() => {
-    if (!activePortfolio) return;
-    fetchStocks();
-  }, [activePortfolio]);
 
 
   function handlePortfolioCreated(newPortfolio) {
@@ -123,6 +118,10 @@ function handleDelete(id) {
         setForm({ symbol: "", name: "", buy_price: "", quantity: "" });
       });
   }
+
+  if (!token && page === "login") return <Login onLogin={handleLogin} goToRegister={() => setPage("register")} />;
+  if (!token && page === "register") return <Register onLogin={handleLogin} goToLogin={() => setPage("login")} />;
+
 
   return (
     <div className="min-h-screen bg-gray-950 text-white p-8">
