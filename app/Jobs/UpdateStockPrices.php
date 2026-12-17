@@ -26,34 +26,37 @@ class UpdateStockPrices implements ShouldQueue
 public function handle(): void
 {
     $key = env('ALPHA_VANTAGE_KEY');
-    $stocks = Stock::all();
 
-    foreach ($stocks as $stock) {
-        $response = Http::get("https://www.alphavantage.co/query", [
+    foreach (Stock::all() as $stock) {
+        $response = Http::get('https://www.alphavantage.co/query', [
             'function' => 'TIME_SERIES_DAILY',
             'symbol' => $stock->symbol,
             'apikey' => $key,
         ]);
 
-        $timeSeries = $response->json()['Time Series (Daily)'] ?? null;
+        $timeSeries = $response->json('Time Series (Daily)');
 
-        if (!$timeSeries) continue;
+        if (!$timeSeries) {
+            logger()->warning("Pas de prix pour {$stock->symbol}", $response->json() ?? []);
+            sleep(2);
+            continue;
+        }
 
-        // Prix du jour le plus récent
-        $latestDate = array_key_first($timeSeries);
-        $latest = $timeSeries[$latestDate];
+        $stock->update(['current_price' => reset($timeSeries)['4. close']]);
 
-        $stock->update(['current_price' => $latest['4. close']]);
+        foreach ($timeSeries as $date => $day) {
+            StockPrice::updateOrCreate(
+                ['stock_id' => $stock->id, 'date' => $date],
+                [
+                    'price' => $day['4. close'],
+                    'open'  => $day['1. open'],
+                    'high'  => $day['2. high'],
+                    'low'   => $day['3. low'],
+                ]
+            );
+        }
 
-        StockPrice::updateOrCreate(
-            ['stock_id' => $stock->id, 'date' => $latestDate],
-            [
-                'price' => $latest['4. close'],
-                'open'  => $latest['1. open'],
-                'high'  => $latest['2. high'],
-                'low'   => $latest['3. low'],
-            ]
-        );
+        sleep(2); // évite la limite de débit
     }
 }
 }

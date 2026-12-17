@@ -8,6 +8,17 @@ use App\Http\Controllers\PortfolioController;
 
 
 
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::apiResource('portfolios', PortfolioController::class);
+    Route::apiResource('stocks', StockController::class);
 Route::get('quote/{symbol}', function ($symbol) {
     $key = env('ALPHA_VANTAGE_KEY');
     $url = "https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol={$symbol}&apikey={$key}";
@@ -24,14 +35,5 @@ Route::get('stocks/{stock}/prices', function (App\Models\Stock $stock) {
     return $stock->prices()->orderBy('date')->get();
 });
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
 
-
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/me', [AuthController::class, 'me']);
-    Route::apiResource('portfolios', PortfolioController::class);
-    Route::apiResource('stocks', StockController::class);
 });

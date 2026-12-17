@@ -45,8 +45,17 @@ class StockController extends Controller
 
     public function update(Request $request, Stock $stock)
     {
+
+
         $this->authorizeStock($request, $stock);
-        $stock->update($request->all());
+        $validated = $request->validate([
+            'symbol' => 'sometimes|required|string',
+            'name' => 'sometimes|required|string',
+            'buy_price' => 'sometimes|required|numeric',
+            'quantity' => 'sometimes|required|integer',
+        ]);
+
+        $stock->update($validated);
         return response()->json($stock);
     }
 
