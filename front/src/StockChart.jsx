@@ -27,12 +27,14 @@ function StockChart({ stockId, symbol }) {
         const formatted = data
           .filter(d => d.open && d.high && d.low && d.price)
           .map(d => ({
-            time: d.date,
+            time: d.date.slice(0, 10),
             open: parseFloat(d.open),
             high: parseFloat(d.high),
             low: parseFloat(d.low),
             close: parseFloat(d.price),
-          }));
+          }))
+          .sort((a, b) => a.time.localeCompare(b.time))
+  .filter((d, i, arr) => i === 0 || d.time !== arr[i - 1].time);
         setAllData(formatted);
       });
   }, [stockId]);
